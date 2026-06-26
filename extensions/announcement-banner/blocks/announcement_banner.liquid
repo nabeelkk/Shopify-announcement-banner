@@ -1,0 +1,142 @@
+{% assign announcement_text = shop.metafields.my_app.announcement.value %}
+
+{% if announcement_text != blank %}
+  <div id="shopify-announcement-banner-root" class="announcement-banner-wrapper" style="
+    display: none;
+    background-color: {{ block.settings.bg_color }};
+    color: {{ block.settings.text_color }};
+    text-align: {{ block.settings.alignment }};
+    font-size: {{ block.settings.font_size }}px;
+    padding: {{ block.settings.padding }}px 20px;
+    position: {% if block.settings.sticky %}fixed{% else %}relative{% endif %};
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 999999;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    font-family: inherit;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+  ">
+    <div style="flex-grow: 1; padding: 0 20px; word-break: break-word;">
+      {{ announcement_text }}
+    </div>
+    {% if block.settings.closable %}
+      <button id="shopify-announcement-banner-close" style="
+        background: transparent;
+        border: none;
+        color: {{ block.settings.text_color }};
+        cursor: pointer;
+        font-size: 20px;
+        line-height: 1;
+        padding: 0 10px;
+        opacity: 0.8;
+        transition: opacity 0.2s;
+        display: flex;
+        align-items: center;
+      " onclick="dismissAnnouncementBanner()">
+        &times;
+      </button>
+    {% endif %}
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const banner = document.getElementById("shopify-announcement-banner-root");
+      if (!banner) return;
+
+      const isDismissed = localStorage.getItem("shopify_announcement_dismissed");
+      const currentAnnouncement = {{ announcement_text | json }};
+      const savedAnnouncement = localStorage.getItem("shopify_announcement_text");
+
+      // If text changed, reset dismissal state
+      if (savedAnnouncement !== currentAnnouncement) {
+        localStorage.removeItem("shopify_announcement_dismissed");
+        localStorage.setItem("shopify_announcement_text", currentAnnouncement);
+      }
+
+      if (localStorage.getItem("shopify_announcement_dismissed") !== "true") {
+        banner.style.display = "flex";
+        {% if block.settings.sticky %}
+          // Pushes the body down so the banner doesn't cover top header content
+          const bannerHeight = banner.offsetHeight;
+          document.body.style.paddingTop = bannerHeight + "px";
+        {% endif %}
+      }
+    });
+
+    function dismissAnnouncementBanner() {
+      const banner = document.getElementById("shopify-announcement-banner-root");
+      if (banner) {
+        banner.style.display = "none";
+        localStorage.setItem("shopify_announcement_dismissed", "true");
+        {% if block.settings.sticky %}
+          document.body.style.paddingTop = "0px";
+        {% endif %}
+      }
+    }
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Announcement Banner",
+  "target": "body",
+  "settings": [
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#1a1a1a"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "Text Alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Font Size (px)",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "padding",
+      "label": "Banner Height Padding (px)",
+      "min": 5,
+      "max": 30,
+      "step": 1,
+      "default": 12
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky",
+      "label": "Sticky banner at top of page",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "closable",
+      "label": "Allow user to dismiss banner",
+      "default": true
+    }
+  ]
+}
+{% endschema %}
